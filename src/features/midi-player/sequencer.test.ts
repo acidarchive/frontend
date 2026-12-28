@@ -71,10 +71,8 @@ const asciiPianoRoll = (
   return temporary;
 };
 
-const mkPattern = (steps: Partial<TB303Step>[]) => ({
-  tempo: 150,
-  name: '',
-  steps: steps.map((s, index) => {
+const mkSteps = (steps: Partial<TB303Step>[]): TB303Step[] =>
+  steps.map((s, index) => {
     const time =
       typeof s.time === 'string'
         ? s.time
@@ -82,11 +80,16 @@ const mkPattern = (steps: Partial<TB303Step>[]) => ({
           ? 'note'
           : 'rest';
     return { id: '0', number: index + 1, time, ...s };
-  }),
+  });
+
+const mkPattern = (steps: Partial<TB303Step>[]) => ({
+  tempo: 150,
+  name: '',
+  bars: [{ id: '0', number: 1, steps: mkSteps(steps) }],
 });
 
 describe('patternDurationInTicks', () => {
-  it.skip("should assume step's length to be 16th note", () => {
+  it("should assume step's length to be 16th note", () => {
     const pattern = mkPattern([
       { note: 'C' },
       { note: 'D' },
@@ -155,14 +158,14 @@ describe('parseStep', () => {
   });
   it('should throw on tied before step', () => {
     expect(() => {
-      parseSteps(mkPattern([{ time: 'tied' }, { note: 'C' }]).steps);
+      parseSteps(mkSteps([{ time: 'tied' }, { note: 'C' }]));
     }).toThrow();
   });
 });
 const pianoRoll = (steps: Partial<TB303Step>[]): AsciiPianoRoll => {
-  const patt = mkPattern(steps);
+  const fullSteps = mkSteps(steps);
   return toObject(
-    asciiPianoRoll(stepsToMessages(parseSteps(patt.steps)), patt.steps.length),
+    asciiPianoRoll(stepsToMessages(parseSteps(fullSteps)), fullSteps.length),
   );
 };
 
